@@ -36,7 +36,8 @@ module AnsibleTowerClient
       @api = api
 
       @raw_hash = json_or_hash.kind_of?(Hash) ? json_or_hash : JSON.parse(json_or_hash)
-      self.class.send(:id_attr, *raw_hash['related'].keys) if raw_hash.key?('related')
+      related = raw_hash['related'] || raw_hash[:related]
+      @id_attrs = related.keys.map(&:to_s).to_set if related
 
       super(raw_hash)
     end
@@ -160,34 +161,14 @@ module AnsibleTowerClient
 
     private
 
-    # convert a hash to an instance of nested model class
     def hash_to_model(klass_name, hash)
-      model_klass =
-        if self.class.const_defined?(klass_name, false)
-          self.class.const_get(klass_name)
-        else
-          self.class.const_set(klass_name, Class.new(BaseModel))
-        end
-      model_klass.new(api, hash)
+      nested_model_class(klass_name, BaseModel).new(api, hash)
     end
 
-    class << self
-      private
-
-      def id_attrs
-        @id_attrs || Set.new
-      end
-
-      # Selected attributes should be treated as ids, so '_id' will be appended
-      def id_attr(*attrs)
-        @id_attrs = id_attrs | Set.new(attrs.collect(&:to_s))
-      end
-
-      def key_to_attribute(key)
-        key = key.to_s
-        key = "#{key}_id" if !key.end_with?('_id') && id_attrs.include?(key)
-        key.underscore
-      end
+    def key_to_attribute(key)
+      key = key.to_s
+      key = "#{key}_id" if !key.end_with?('_id') && @id_attrs&.include?(key)
+      super(key)
     end
   end
 end
