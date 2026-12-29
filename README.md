@@ -49,6 +49,12 @@ conn.api.job_templates.all
 #     <AnsibleTowerClient::JobTemplate id=585, type="job_template", url="/api/v1/job_templates/585/", name="ems_refresh_spec-job_template2", description="EmsRefreshSpec JobTemplate", ...>]
 ```
 
+Each model exposes the fields in its own response. If a job template has a
+`credential` field and a matching link in `related`, use `template.credential_id`
+for the value and `template.related.credential` for the link. Without the link,
+the field is available as `template.credential`. Use `respond_to?` to check
+which fields are present.
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake rspec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
